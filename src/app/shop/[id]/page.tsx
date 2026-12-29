@@ -10,7 +10,7 @@ export default async function ProductDetailPage({
   const { id } = await params;
   const product = products.find((item) => item.id === Number(id));
 
-  if (!product || product.id !== 2) {
+  if (!product?.detailSections) {
     notFound();
   }
 
