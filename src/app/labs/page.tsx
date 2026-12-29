@@ -224,7 +224,7 @@ export default function LabsPage() {
                       <span className="rounded-full surface px-2.5 py-0.5 text-xs text-foreground">
                         +{lab.keyAreas.length - 3} more
                       </span>
-                    ))}
+                    )}
                   </div>
                   <Link
                     href={lab.link}
@@ -324,7 +324,7 @@ export default function LabsPage() {
               >
                 Get In Touch
                 <ExternalLink className="h-4 w-4" strokeWidth={1.75} />
-              </Link>
+              </a>
               <Link
                 href="/about"
                 className="inline-flex items-center justify-center gap-2 rounded-full border border-white/40 px-5 py-2.5 text-sm font-medium text-white hover:bg-white/10 transition-colors"

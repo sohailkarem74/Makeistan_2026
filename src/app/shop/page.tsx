@@ -2,11 +2,11 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { Search, ShoppingBag, ArrowRight } from "lucide-react";
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import ProductImageSlider from "@/components/ProductImageSlider";
 import { useCart } from "@/components/CartProvider";
 import { categories, products } from "@/data/products";
 
@@ -160,71 +160,79 @@ export default function ShopPage() {
               variants={containerVariants}
               className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
             >
-              {filteredProducts.map((product) => (
-                <motion.article
-                  key={product.id}
-                  variants={itemVariants}
-                  whileHover={prefersReducedMotion ? undefined : { y: -2 }}
-                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-border bg-background transition-colors hover:border-foreground/30"
-                >
-                  <Link href="/cart" onClick={() => addToCart(product)} className="block">
-                    <div className="relative aspect-[4/5] overflow-hidden bg-card">
-                      <Image
-                        src={product.image}
+              {filteredProducts.map((product) => {
+                const detailHref = product.detailSections ? `/shop/${product.id}` : undefined;
+                return (
+                  // "!" is needed on transitions here: the unlayered `*` rule in globals.css overrides plain utilities.
+                  <motion.article
+                    key={product.id}
+                    variants={itemVariants}
+                    className="flex flex-col overflow-hidden rounded-2xl border-2 border-[var(--brand-header)] bg-background shadow-xl transition-[translate,border-color,box-shadow]! duration-500! ease-in-out! motion-reduce:transition-none! hover:-translate-y-1.5 hover:border-brand hover:shadow-2xl motion-reduce:hover:translate-y-0"
+                  >
+                    <div className="relative border-b border-border">
+                      <ProductImageSlider
+                        images={[product.image, ...(product.gallery ?? [])]}
                         alt={product.name}
-                        fill
+                        href={detailHref}
                         sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
-                        className={`transition-transform duration-500 ease-out ${
-                          product.id === 2 ? "object-contain p-4" : "object-cover group-hover:scale-[1.02]"
-                        }`}
                       />
-                    </div>
-                  </Link>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="mb-1 flex items-center justify-between gap-3">
-                      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted">
+                      <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white shadow-md">
                         {product.category}
-                      </p>
-                      <p className="text-sm font-medium text-foreground">
-                        {formatPrice(product.price)}
-                      </p>
+                      </span>
                     </div>
 
-                    {product.id === 2 ? (
-                      <Link href="/shop/2" className="inline-flex w-fit">
-                        <h2 className="text-base font-medium text-foreground transition-colors hover:text-muted">
-                          {product.name}
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                          {detailHref ? (
+                            <Link href={detailHref} className="transition-colors! duration-300! ease-in-out! hover:text-brand">
+                              {product.name}
+                            </Link>
+                          ) : (
+                            product.name
+                          )}
                         </h2>
-                      </Link>
-                    ) : (
-                      <h2 className="text-base font-medium text-foreground">{product.name}</h2>
-                    )}
-                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">
-                      {product.description}
-                    </p>
+                        <p className="shrink-0 whitespace-nowrap text-base font-semibold text-brand">
+                          {formatPrice(product.price)}
+                        </p>
+                      </div>
+                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
+                        {product.description}
+                      </p>
 
-                    <div className="mt-5 flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => addToCart(product)}
-                        className="inline-flex flex-1 items-center justify-center rounded-full border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:border-foreground"
-                      >
-                        Add to Cart
-                      </button>
-                      <Link
-                        href="/cart"
-                        onClick={() => addToCart(product)}
-                        className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-colors hover:bg-[var(--accent-hover)]"
-                      >
-                        Buy
-                        <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-                      </Link>
+                      {product.specs && (
+                        <dl className="mt-4 grid grid-cols-2 gap-2">
+                          {product.specs.slice(0, 4).map((spec) => (
+                            <div key={spec.label} className="rounded-xl border border-border bg-card px-3 py-1.5">
+                              <dt className="text-xs text-muted">{spec.label}</dt>
+                              <dd className="text-sm font-semibold text-foreground">{spec.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )}
+
+                      <div className="mt-auto flex items-center gap-2 pt-5">
+                        <button
+                          type="button"
+                          onClick={() => addToCart(product)}
+                          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2 text-sm font-medium text-white transition-colors! duration-300! ease-in-out! hover:bg-brand-strong"
+                        >
+                          <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
+                          Add to Cart
+                        </button>
+                        <Link
+                          href={detailHref ?? "/cart"}
+                          onClick={detailHref ? undefined : () => addToCart(product)}
+                          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors! duration-300! ease-in-out! hover:border-foreground hover:bg-card"
+                        >
+                          {detailHref ? "View Details" : "Buy"}
+                          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                </motion.article>
-              ))}
+                  </motion.article>
+                );
+              })}
             </motion.div>
           )}
         </div>
