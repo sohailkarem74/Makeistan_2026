@@ -25,6 +25,7 @@ import { motion, useMotionValueEvent, useReducedMotion, useScroll, type Variants
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ProductImageSlider from "@/components/ProductImageSlider";
+import AddToCartButton from "@/components/AddToCartButton";
 import { useCart } from "@/components/CartProvider";
 import { hotSellingIds, products, type categories, type Product, type ProductCategory, type Tone } from "@/data/products";
 
@@ -78,7 +79,7 @@ const categorySections = (Object.keys(categoryStyle) as ProductCategory[])
 
 const hotSelling = hotSellingIds.flatMap((id) => products.find((product) => product.id === id) ?? []);
 
-// Banner photos: the first product with a detail page, plus one each from two categories.
+// Banner photos: the first product with a "what's in the box" list, plus one each from two categories.
 const heroMain = products.find((product) => product.detailSections);
 const heroTiles = (["Boards", "Sensors"] as const).flatMap(
   (category) => products.find((product) => product.category === category) ?? []
@@ -91,8 +92,8 @@ const gridClass =
 
 const smallGridClass = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-3";
 
-function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Product) => void }) {
-  const detailHref = product.detailSections ? `/shop/${product.id}` : undefined;
+function ProductCard({ product }: { product: Product }) {
+  const detailHref = `/shop/${product.id}`;
   return (
     // "!" is needed on transitions here: the unlayered `*` rule in globals.css overrides plain utilities.
     <motion.article
@@ -115,13 +116,9 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
       <div className="flex flex-1 flex-col p-2 sm:p-3">
         <div className="flex flex-col gap-1">
           <h3 title={product.name} className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-foreground">
-            {detailHref ? (
-              <Link href={detailHref} className="transition-colors! duration-300! ease-in-out! hover:text-brand">
-                {product.name}
-              </Link>
-            ) : (
-              product.name
-            )}
+            <Link href={detailHref} className="transition-colors! duration-300! ease-in-out! hover:text-brand">
+              {product.name}
+            </Link>
           </h3>
           <p className="shrink-0 whitespace-nowrap text-base font-semibold text-brand">
             {formatPrice(product.price)}
@@ -132,19 +129,17 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
         </p>
 
         <div className="mt-auto flex items-center gap-1.5 pt-3">
-          <button
-            type="button"
-            onClick={() => onAdd(product)}
+          <AddToCartButton
+            product={product}
             className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full bg-brand px-1 py-1.5 text-[11px] font-medium text-white transition-colors! duration-300! ease-in-out! hover:bg-brand-strong"
           >
             Add to Cart
-          </button>
+          </AddToCartButton>
           <Link
-            href={detailHref ?? "/cart"}
-            onClick={detailHref ? undefined : () => onAdd(product)}
+            href={detailHref}
             className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full border border-border px-1 py-1.5 text-[11px] font-medium text-foreground transition-colors! duration-300! ease-in-out! hover:border-foreground hover:bg-card"
           >
-            {detailHref ? "View Details" : "Buy"}
+            View Details
           </Link>
         </div>
       </div>
@@ -153,8 +148,8 @@ function ProductCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
 }
 
 /** Wide layout for a category that has only one product. */
-function FeatureCard({ product, onAdd }: { product: Product; onAdd: (product: Product) => void }) {
-  const detailHref = product.detailSections ? `/shop/${product.id}` : undefined;
+function FeatureCard({ product }: { product: Product }) {
+  const detailHref = `/shop/${product.id}`;
   return (
     <motion.article
       variants={itemVariants}
@@ -182,20 +177,18 @@ function FeatureCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
           </dl>
         )}
         <div className="mt-6 flex max-w-sm gap-2">
-          <button
-            type="button"
-            onClick={() => onAdd(product)}
+          <AddToCartButton
+            product={product}
             className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-4 py-2.5 text-sm font-medium text-white transition-colors! duration-300! ease-in-out! hover:bg-brand-strong"
           >
             <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
             Add to Cart
-          </button>
+          </AddToCartButton>
           <Link
-            href={detailHref ?? "/cart"}
-            onClick={detailHref ? undefined : () => onAdd(product)}
+            href={detailHref}
             className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border px-4 py-2.5 text-sm font-medium text-foreground transition-colors! duration-300! ease-in-out! hover:border-foreground hover:bg-card"
           >
-            {detailHref ? "View Details" : "Buy"}
+            View Details
             <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
           </Link>
         </div>
@@ -205,7 +198,7 @@ function FeatureCard({ product, onAdd }: { product: Product; onAdd: (product: Pr
 }
 
 export default function ShopPage() {
-  const { addToCart, cartCount } = useCart();
+  const { cartCount } = useCart();
   const prefersReducedMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<(typeof categories)[number]>("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -432,7 +425,7 @@ export default function ShopPage() {
                     className={`relative ${gridClass}`}
                   >
                     {hotSelling.map((product) => (
-                      <ProductCard key={product.id} product={product} onAdd={addToCart} />
+                      <ProductCard key={product.id} product={product} />
                     ))}
                   </motion.div>
                 </section>
@@ -469,9 +462,9 @@ export default function ShopPage() {
                       className={items.length === 1 ? undefined : isSmall ? smallGridClass : gridClass}
                     >
                       {items.length === 1 ? (
-                        <FeatureCard product={items[0]} onAdd={addToCart} />
+                        <FeatureCard product={items[0]} />
                       ) : (
-                        items.map((product) => <ProductCard key={product.id} product={product} onAdd={addToCart} />)
+                        items.map((product) => <ProductCard key={product.id} product={product} />)
                       )}
                     </motion.div>
                   </section>
@@ -486,7 +479,7 @@ export default function ShopPage() {
               className={gridClass}
             >
               {filteredProducts.map((product) => (
-                <ProductCard key={product.id} product={product} onAdd={addToCart} />
+                <ProductCard key={product.id} product={product} />
               ))}
             </motion.div>
           )}
