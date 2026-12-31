@@ -158,7 +158,7 @@ export default function ShopPage() {
               initial={motionInitial}
               animate={motionAnimate}
               variants={containerVariants}
-              className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3"
+              className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
             >
               {filteredProducts.map((product) => {
                 const detailHref = product.detailSections ? `/shop/${product.id}` : undefined;
@@ -167,23 +167,24 @@ export default function ShopPage() {
                   <motion.article
                     key={product.id}
                     variants={itemVariants}
-                    className="flex flex-col overflow-hidden rounded-2xl border-2 border-[var(--brand-header)] bg-background shadow-xl transition-[translate,border-color,box-shadow]! duration-500! ease-in-out! motion-reduce:transition-none! hover:-translate-y-1.5 hover:border-brand hover:shadow-2xl motion-reduce:hover:translate-y-0"
+                    className="flex flex-col overflow-hidden rounded-xl border-2 border-[var(--brand-header)] bg-background shadow-md transition-[translate,border-color,box-shadow]! duration-500! ease-in-out! motion-reduce:transition-none! hover:-translate-y-1 hover:border-brand hover:shadow-xl motion-reduce:hover:translate-y-0"
                   >
                     <div className="relative border-b border-border">
                       <ProductImageSlider
                         images={[product.image, ...(product.gallery ?? [])]}
                         alt={product.name}
                         href={detailHref}
-                        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw"
+                        sizes="(max-width: 640px) 50vw, (max-width: 768px) 33vw, (max-width: 1024px) 25vw, 210px"
+                        compact
                       />
-                      <span className="pointer-events-none absolute left-4 top-4 rounded-full bg-brand px-3 py-1 text-xs font-medium text-white shadow-md">
+                      <span className="pointer-events-none absolute left-2 top-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-medium text-white shadow-md">
                         {product.category}
                       </span>
                     </div>
 
-                    <div className="flex flex-1 flex-col p-5">
-                      <div className="flex items-start justify-between gap-4">
-                        <h2 className="text-lg font-semibold tracking-tight text-foreground">
+                    <div className="flex flex-1 flex-col p-2 sm:p-3">
+                      <div className="flex flex-col gap-1">
+                        <h2 title={product.name} className="line-clamp-2 text-sm font-semibold leading-snug tracking-tight text-foreground">
                           {detailHref ? (
                             <Link href={detailHref} className="transition-colors! duration-300! ease-in-out! hover:text-brand">
                               {product.name}
@@ -196,37 +197,24 @@ export default function ShopPage() {
                           {formatPrice(product.price)}
                         </p>
                       </div>
-                      <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
+                      <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">
                         {product.description}
                       </p>
 
-                      {product.specs && (
-                        <dl className="mt-4 grid grid-cols-2 gap-2">
-                          {product.specs.slice(0, 4).map((spec) => (
-                            <div key={spec.label} className="rounded-xl border border-border bg-card px-3 py-1.5">
-                              <dt className="text-xs text-muted">{spec.label}</dt>
-                              <dd className="text-sm font-semibold text-foreground">{spec.value}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                      )}
-
-                      <div className="mt-auto flex items-center gap-2 pt-5">
+                      <div className="mt-auto flex items-center gap-1.5 pt-3">
                         <button
                           type="button"
                           onClick={() => addToCart(product)}
-                          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-brand px-3 py-2 text-sm font-medium text-white transition-colors! duration-300! ease-in-out! hover:bg-brand-strong"
+                          className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full bg-brand px-1 py-1.5 text-[11px] font-medium text-white transition-colors! duration-300! ease-in-out! hover:bg-brand-strong"
                         >
-                          <ShoppingBag className="h-4 w-4" strokeWidth={1.75} />
                           Add to Cart
                         </button>
                         <Link
                           href={detailHref ?? "/cart"}
                           onClick={detailHref ? undefined : () => addToCart(product)}
-                          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-border px-3 py-2 text-sm font-medium text-foreground transition-colors! duration-300! ease-in-out! hover:border-foreground hover:bg-card"
+                          className="inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-full border border-border px-1 py-1.5 text-[11px] font-medium text-foreground transition-colors! duration-300! ease-in-out! hover:border-foreground hover:bg-card"
                         >
                           {detailHref ? "View Details" : "Buy"}
-                          <ArrowRight className="h-4 w-4" strokeWidth={1.75} />
                         </Link>
                       </div>
                     </div>

@@ -15,6 +15,8 @@ interface ProductImageSliderProps {
   href?: string;
   showThumbnails?: boolean;
   priority?: boolean;
+  /** Smaller arrows and dots, for small cards. */
+  compact?: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export default function ProductImageSlider({
   href,
   showThumbnails = false,
   priority = false,
+  compact = false,
   className,
 }: ProductImageSliderProps) {
   const router = useRouter();
@@ -37,6 +40,10 @@ export default function ProductImageSlider({
   const x = useMotionValue(0);
   const [index, setIndex] = useState(0);
   const hasMany = images.length > 1;
+  const arrowClass = cn(
+    "absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-md transition-opacity disabled:opacity-0",
+    compact ? "h-7 w-7" : "h-10 w-10"
+  );
 
   const goTo = (next: number) => {
     const target = Math.min(Math.max(next, 0), images.length - 1);
@@ -103,26 +110,28 @@ export default function ProductImageSlider({
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
               aria-label="Previous photo"
-              className="absolute left-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-md transition-opacity disabled:opacity-0"
+              className={cn(arrowClass, compact ? "left-1.5" : "left-3")}
             >
-              <ChevronLeft className="h-5 w-5" strokeWidth={1.75} />
+              <ChevronLeft className={compact ? "h-4 w-4" : "h-5 w-5"} strokeWidth={1.75} />
             </button>
             <button
               type="button"
               onClick={() => goTo(index + 1)}
               disabled={index === images.length - 1}
               aria-label="Next photo"
-              className="absolute right-3 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/90 text-foreground shadow-md transition-opacity disabled:opacity-0"
+              className={cn(arrowClass, compact ? "right-1.5" : "right-3")}
             >
-              <ChevronRight className="h-5 w-5" strokeWidth={1.75} />
+              <ChevronRight className={compact ? "h-4 w-4" : "h-5 w-5"} strokeWidth={1.75} />
             </button>
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-1.5" aria-hidden>
+            <div className={cn("pointer-events-none absolute inset-x-0 flex justify-center", compact ? "bottom-2 gap-1" : "bottom-4 gap-1.5")} aria-hidden>
               {images.map((src, i) => (
                 <span
                   key={src}
                   className={cn(
-                    "h-2 rounded-full transition-all! duration-300! motion-reduce:transition-none!",
-                    i === index ? "w-6 bg-brand" : "w-2 bg-foreground/25"
+                    "rounded-full transition-all! duration-300! motion-reduce:transition-none!",
+                    compact ? "h-1.5" : "h-2",
+                    i === index ? "bg-brand" : "bg-foreground/25",
+                    i === index ? (compact ? "w-4" : "w-6") : compact ? "w-1.5" : "w-2"
                   )}
                 />
               ))}
