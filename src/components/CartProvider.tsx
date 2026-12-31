@@ -1,7 +1,11 @@
 "use client";
 
-import React, { createContext, useContext, useMemo, useState } from "react";
-import type { Product } from "@/data/products";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import CartToast from "@/components/CartToast";
+import { products, type Product } from "@/data/products";
+import { CART_KEY, readCart, writeCart, type CartLine } from "@/lib/cart-storage";
+
+const TOAST_MS = 4000;
 
 interface CartItem extends Product {
   quantity: number;
@@ -9,7 +13,10 @@ interface CartItem extends Product {
 
 interface CartContextValue {
   cartItems: CartItem[];
-  addToCart: (product: Product) => void;
+  /** False until the saved cart has been read from the browser. */
+  cartReady: boolean;
+  /** Shows an "Added to cart" message unless `notify` is false. */
+  addToCart: (product: Product, options?: { notify?: boolean }) => void;
   updateQuantity: (id: number, quantity: number) => void;
   removeFromCart: (id: number) => void;
   cartCount: number;
@@ -19,31 +26,65 @@ interface CartContextValue {
 const CartContext = createContext<CartContextValue | undefined>(undefined);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  // null until the saved cart is read, which can only happen in the browser.
+  const [lines, setLines] = useState<CartLine[] | null>(null);
 
-  const addToCart = (product: Product) => {
-    setCartItems((currentItems) => {
-      const existing = currentItems.find((item) => item.id === product.id);
-      if (existing) {
-        return currentItems.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
-        );
-      }
-      return [...currentItems, { ...product, quantity: 1 }];
-    });
+  useEffect(() => {
+    setLines((current) => current ?? readCart());
+
+    // Fires when another tab changes the cart (key is null when all storage is cleared).
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === CART_KEY || event.key === null) setLines(readCart());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  useEffect(() => {
+    if (lines) writeCart(lines);
+  }, [lines]);
+
+  // A new object on every add, so adding the same product again restarts the timer.
+  const [lastAdded, setLastAdded] = useState<{ product: Product } | null>(null);
+
+  useEffect(() => {
+    if (!lastAdded) return;
+    const timer = setTimeout(() => setLastAdded(null), TOAST_MS);
+    return () => clearTimeout(timer);
+  }, [lastAdded]);
+
+  /** Works from the saved cart if a change comes in before it has loaded. */
+  const updateLines = (change: (current: CartLine[]) => CartLine[]) =>
+    setLines((current) => change(current ?? readCart()));
+
+  const addToCart = (product: Product, { notify = true }: { notify?: boolean } = {}) => {
+    if (notify) setLastAdded({ product });
+    updateLines((current) =>
+      current.some((line) => line.id === product.id)
+        ? current.map((line) => (line.id === product.id ? { ...line, quantity: line.quantity + 1 } : line))
+        : [...current, { id: product.id, quantity: 1 }]
+    );
   };
 
   const updateQuantity = (id: number, quantity: number) => {
-    setCartItems((currentItems) =>
-      currentItems
-        .map((item) => (item.id === id ? { ...item, quantity: Math.max(0, quantity) } : item))
-        .filter((item) => item.quantity > 0)
+    updateLines((current) =>
+      current.map((line) => (line.id === id ? { ...line, quantity } : line)).filter((line) => line.quantity > 0)
     );
   };
 
   const removeFromCart = (id: number) => {
-    setCartItems((currentItems) => currentItems.filter((item) => item.id !== id));
+    updateLines((current) => current.filter((line) => line.id !== id));
   };
+
+  const cartItems = useMemo<CartItem[]>(
+    () =>
+      (lines ?? []).flatMap(({ id, quantity }) => {
+        const product = products.find((item) => item.id === id);
+        return product ? [{ ...product, quantity }] : [];
+      }),
+    [lines]
+  );
+  const cartReady = lines !== null;
 
   const cartCount = useMemo(
     () => cartItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -58,16 +99,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo(
     () => ({
       cartItems,
+      cartReady,
       addToCart,
       updateQuantity,
       removeFromCart,
       cartCount,
       cartTotal,
     }),
-    [cartItems, cartCount, cartTotal]
+    [cartItems, cartReady, cartCount, cartTotal]
   );
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
+  return (
+    <CartContext.Provider value={value}>
+      {children}
+      <CartToast
+        product={lastAdded?.product ?? null}
+        quantity={cartItems.find((item) => item.id === lastAdded?.product.id)?.quantity ?? 1}
+        onClose={() => setLastAdded(null)}
+      />
+    </CartContext.Provider>
+  );
 }
 
 export function useCart() {

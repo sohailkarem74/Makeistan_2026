@@ -35,11 +35,11 @@ const formatPrice = (value: number) =>
   }).format(value)}`;
 
 export default function CartPage() {
-  const { cartItems, updateQuantity, removeFromCart, cartTotal } = useCart();
+  const { cartItems, cartReady, updateQuantity, removeFromCart, cartTotal } = useCart();
   const prefersReducedMotion = useReducedMotion();
 
   const motionInitial = prefersReducedMotion ? false : "hidden";
-  const motionAnimate = prefersReducedMotion ? undefined : "show";
+  const motionAnimate = "show";
 
   const subtotal = cartTotal;
   const shipping = 0;
@@ -68,7 +68,7 @@ export default function CartPage() {
                 variants={itemVariants}
                 className="mt-4 text-4xl font-semibold tracking-tight text-foreground sm:text-5xl"
               >
-                {cartItems.length === 0 ? "Your cart is empty" : "Your selected gear"}
+                {cartReady && cartItems.length === 0 ? "Your cart is empty" : "Your selected gear"}
               </motion.h1>
               <motion.p
                 variants={itemVariants}
@@ -89,7 +89,9 @@ export default function CartPage() {
             </motion.div>
           </motion.div>
 
-          {cartItems.length === 0 ? (
+          {!cartReady ? (
+            <div className="min-h-64" aria-busy="true" />
+          ) : cartItems.length === 0 ? (
             <motion.div
               initial={motionInitial}
               animate={motionAnimate}
